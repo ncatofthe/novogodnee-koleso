@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#103b30">
+<title>Колесо новогодних чудес</title>
+<style>
+:root{--green:#103b30;--deep:#08271f;--gold:#e4c47a;--cream:#fff4dc}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--cream);font-family:Georgia,serif;text-align:center;background:radial-gradient(ellipse at 50% 0%,#286348 0%,transparent 48%),linear-gradient(155deg,#174b3b,var(--deep) 78%);overflow-x:hidden}
+main{width:min(100%,760px);margin:auto;padding:26px 16px 38px}
+.eyebrow{font:700 11px Arial,sans-serif;letter-spacing:.25em;color:var(--gold)}
+h1{font-size:clamp(34px,8vw,56px);font-weight:normal;line-height:1.04;margin:14px 0;color:#fff4dc}
+.sub{font:15px/1.5 Arial,sans-serif;color:#c7d7cc;max-width:430px;margin:0 auto}
+.orn{color:var(--gold);letter-spacing:12px;margin:18px 0;font-size:20px}
+.wheel{position:relative;width:min(90vw,470px);margin:18px auto 18px}
+canvas{width:100%;height:auto;display:block;filter:drop-shadow(0 12px 25px #0007)}
+.pointer{position:absolute;z-index:2;top:-7px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:17px solid transparent;border-right:17px solid transparent;border-bottom:36px solid #f1d38b;filter:drop-shadow(0 3px 3px #0008)}
+button{border:1px solid #f5dfa4;border-radius:999px;padding:17px 30px;background:linear-gradient(135deg,#f3dda5,#c59b4e);color:#18382d;font:700 14px Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;box-shadow:0 6px 0 #87652e,0 12px 25px #0004;cursor:pointer}
+button:active{transform:translateY(3px);box-shadow:0 3px 0 #87652e}
+button:disabled{opacity:.6;cursor:default}
+.note{font:12px Arial,sans-serif;color:#b9cbbf;margin-top:18px}
+footer{font:11px Arial,sans-serif;color:#8da99a;letter-spacing:.12em;margin:30px 0}
+.overlay{position:fixed;inset:0;z-index:10;background:#061b16;display:none;align-items:center;justify-content:center;padding:12px;overflow:auto}
+.overlay.open{display:flex}
+.card-stage{position:relative;width:min(100%,520px);height:min(94dvh,920px);display:flex;align-items:center;justify-content:center}
+.card-stage img{width:100%;height:100%;object-fit:contain;border-radius:12px;box-shadow:0 12px 40px #0009}
+.card-actions{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.card-actions button{font-size:12px;padding:13px 18px}
+.card-actions .secondary{background:#153f32;color:#fff1d2;border-color:#d6b66e;box-shadow:0 5px 0 #071c16}
+.close{position:absolute;right:12px;top:12px;z-index:2;width:42px;height:42px;padding:0;border-radius:50%;font-size:22px;line-height:1}
+@media(max-height:650px){.card-stage{height:92dvh}.card-actions{bottom:6px}.card-actions button{padding:10px 14px}}
+</style></head>
+<body>
+<main>
+<div class="eyebrow">✦ НОВОГОДНЕЕ ПРЕДСКАЗАНИЕ ✦</div>
+<h1>Колесо<br>новогодних чудес</h1>
+<p class="sub">Загадай желание, крути колесо и получи своё новогоднее пожелание!</p>
+<div class="orn">✧ ❄ ✧</div>
+<div class="wheel"><div class="pointer"></div><canvas id="wheel" width="1000" height="1000" aria-label="Колесо из 40 пожеланий"></canvas></div>
+<button id="spin">Крутить колесо</button>
+<p class="note">Каждое вращение — новое предсказание ✨</p>
+<footer>С НОВЫМ ГОДОМ! · 2027</footer>
+</main>
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-label="Твоё новогоднее пожелание">
+<button class="close" id="close" aria-label="Закрыть">×</button>
+<div class="card-stage">
+<img id="cardImage" alt="Твоё новогоднее пожелание">
+<div class="card-actions">
+<button id="again">Крутить ещё раз</button>
+<button class="secondary" id="back">Вернуться</button>
+</div></div></div>
+<script>
+const titles = ["Денежный дождь", "Любовь рядом", "Карьерный взлёт", "Большое путешествие", "Удача на твоей стороне", "Мечты сбываются", "Энергии через край", "Сюрприз!", "Новые горизонты", "Больше отдыха", "Вдохновение", "Уют и гармония", "Стабильность", "Яркие эмоции", "Щедрые премии", "Путешествия", "Забота о себе", "Большие достижения", "Классное настроение", "Волшебство", "Крепкая дружба", "Больше времени для близких", "Удачные покупки", "Гармония", "Смелость", "Энергия", "Успех", "Приятные неожиданности", "Баланс", "Ощущение счастья", "Исполнение мечты", "Верные люди рядом", "Рост доходов", "Поводы гордиться собой", "Яркие путешествия", "Меньше забот, больше радости", "Удачные решения", "Смех и лёгкость", "Приятные новости", "Самый счастливый год"];
+const canvas=document.getElementById('wheel'),ctx=canvas.getContext('2d');
+const spinBtn=document.getElementById('spin'),overlay=document.getElementById('overlay');
+const cardImage=document.getElementById('cardImage');
+const TAU=Math.PI*2,N=40,arc=TAU/N;
+const colors=['#174b3b','#b68a3d','#285c46','#8e3d32','#d0aa5b','#1c4034','#9d7040','#37664c'];
+let rotation=0,busy=false;
+function draw(){
+ const cx=500,cy=500,r=478;ctx.clearRect(0,0,1000,1000);ctx.save();ctx.translate(cx,cy);
+ for(let i=0;i<N;i++){
+  const a=rotation+i*arc-Math.PI/2,b=a+arc;
+  ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,r,a,b);ctx.closePath();
+  ctx.fillStyle=colors[i%colors.length];ctx.fill();ctx.strokeStyle='#e7c77d';ctx.lineWidth=2.2;ctx.stroke();
+  ctx.save();ctx.rotate(a+arc/2);ctx.textAlign='right';ctx.textBaseline='middle';
+  ctx.fillStyle='#fff4dc';ctx.font='bold 20px Arial';ctx.fillText(String(i+1),r-24,0);ctx.restore();
+ }
+ ctx.beginPath();ctx.arc(0,0,88,0,TAU);ctx.fillStyle='#f0d99c';ctx.fill();ctx.strokeStyle='#9b7438';ctx.lineWidth=8;ctx.stroke();
+ ctx.fillStyle='#1b4434';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 24px Georgia';ctx.fillText('УДАЧА',0,-8);ctx.font='30px Georgia';ctx.fillText('✦',0,29);
+ ctx.restore();
+}
+draw();
+function spin(){
+ if(busy)return;busy=true;spinBtn.disabled=true;overlay.classList.remove('open');
+ const chosen=Math.floor(Math.random()*N);
+ // Align chosen sector center beneath the fixed top pointer.
+ const target=((-(chosen+0.5)*arc)%(TAU)+TAU)%TAU;
+ const current=((rotation%TAU)+TAU)%TAU;
+ const delta=((target-current)%(TAU)+TAU)%TAU;
+ const from=rotation,to=rotation+TAU*(6+Math.floor(Math.random()*2))+delta,duration=5400,start=performance.now();
+ function frame(now){
+  const t=Math.min(1,(now-start)/duration),ease=1-Math.pow(1-t,5);
+  rotation=from+(to-from)*ease;draw();
+  if(t<1)requestAnimationFrame(frame);
+  else{
+   rotation=((to%TAU)+TAU)%TAU;draw();
+   cardImage.src='cards/otkrytka_'+String(chosen+1).padStart(2,'0')+'.jpg';
+   cardImage.alt='Новогоднее пожелание: '+titles[chosen];
+   overlay.classList.add('open');busy=false;spinBtn.disabled=false;
+  }
+ }
+ requestAnimationFrame(frame);
+}
+spinBtn.addEventListener('click',spin);
+document.getElementById('again').addEventListener('click',spin);
+function closeCard(){overlay.classList.remove('open')}
+document.getElementById('close').addEventListener('click',closeCard);
+document.getElementById('back').addEventListener('click',closeCard);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeCard()});
+</script></body></html>
